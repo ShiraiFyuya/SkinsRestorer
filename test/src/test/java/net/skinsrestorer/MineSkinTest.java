@@ -23,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.skinsrestorer.api.connections.model.MineSkinResponse;
 import net.skinsrestorer.shared.config.APIConfig;
 import net.skinsrestorer.shared.config.AdvancedConfig;
+import net.skinsrestorer.shared.config.NetworkConfig;
 import net.skinsrestorer.shared.connections.MineSkinAPIImpl;
 import net.skinsrestorer.shared.subjects.messages.SkinsRestorerLocale;
 import net.skinsrestorer.shared.utils.MetricsCounter;
@@ -52,6 +53,7 @@ class MineSkinTest {
 
             when(settings.getProperty(APIConfig.MINESKIN_API_KEY)).thenReturn("");
             when(settings.getProperty(AdvancedConfig.NO_CONNECTIONS)).thenReturn(false);
+            when(settings.getProperty(NetworkConfig.PROXY_ENABLED)).thenReturn(false);
 
             injector.register(SettingsManager.class, settings);
 

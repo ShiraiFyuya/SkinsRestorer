@@ -17,44 +17,24 @@
  */
 package net.skinsrestorer.shared.update;
 
-import ch.jalu.injector.Injector;
 import lombok.RequiredArgsConstructor;
 import net.skinsrestorer.shared.log.SRLogger;
-import net.skinsrestorer.shared.plugin.SRPlatformAdapter;
-import net.skinsrestorer.shared.plugin.SRPlugin;
 
 import javax.inject.Inject;
-import java.nio.file.Files;
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.TimeUnit;
 
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class UpdateCheckInit {
-    private final SRPlugin plugin;
     private final SRLogger logger;
-    private final SRPlatformAdapter adapter;
-    private final UpdateCheckerGitHub updateChecker;
-    private final UpdateCheckExecutor updateCheckExecutor;
-    private final Injector injector;
 
     public Optional<UpdateDownloader> getDownloader() {
-        boolean downloaderDisabled = Files.exists(plugin.getDataFolder().resolve("noautoupdate.txt"))
-                || Files.exists(plugin.getDataFolder().resolve("noupdate.txt")); // Legacy support
-        if (downloaderDisabled) {
-            logger.info("Auto updater was manually disabled. This is not recommended, as it will prevent the plugin from updating automatically. See why at: https://skinsrestorer.net/docs/configuration/auto-update");
-        }
-
-        DownloaderClassProvider downloaderClassProvider = injector.getIfAvailable(DownloaderClassProvider.class);
-        return downloaderClassProvider == null || downloaderDisabled ? Optional.empty() : Optional.of(injector.getSingleton(downloaderClassProvider.get()));
+        // Upstream releases do not include this fork's outbound proxy support.
+        return Optional.empty();
     }
 
     public void run(InitCause cause) {
-        UpdateDownloader downloader = getDownloader().orElse(null);
-        updateCheckExecutor.checkUpdate(cause.toUpdateCause(), updateChecker, downloader, true);
-
-        int delayInt = 60 + ThreadLocalRandom.current().nextInt(240 - 60 + 1);
-        adapter.runRepeatAsync(() -> updateCheckExecutor.checkUpdate(UpdateCause.SCHEDULED, updateChecker, downloader, false), delayInt, delayInt, TimeUnit.MINUTES);
+        logger.info("Upstream auto-updates are disabled in this proxy-enabled build. "
+                + "Update manually with a newer proxy-enabled JAR.");
     }
 
     public enum InitCause {

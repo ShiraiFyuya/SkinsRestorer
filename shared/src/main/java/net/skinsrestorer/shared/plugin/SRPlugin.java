@@ -41,6 +41,7 @@ import net.skinsrestorer.shared.connections.MineSkinAPIImpl;
 import net.skinsrestorer.shared.connections.MojangAPIImpl;
 import net.skinsrestorer.shared.connections.RecommendationsState;
 import net.skinsrestorer.shared.connections.ServiceCheckerService;
+import net.skinsrestorer.shared.connections.http.NetworkProxyOptions;
 import net.skinsrestorer.shared.exception.InitializeException;
 import net.skinsrestorer.shared.floodgate.FloodgateUtil;
 import net.skinsrestorer.shared.log.SRChatColor;
@@ -146,6 +147,7 @@ public class SRPlugin {
                             LoginConfig.class,
                             APIConfig.class,
                             AdvancedConfig.class,
+                            NetworkConfig.class,
                             DevConfig.class
                     )
                     .migrationService(injector.getSingleton(ConfigMigratorService.class))
@@ -156,8 +158,23 @@ public class SRPlugin {
         }
 
         logger.setDebug(settings.getProperty(DevConfig.DEBUG) || unitTest);
+        logNetworkProxy(settings);
 
         revertSettings(settings);
+    }
+
+    private void logNetworkProxy(SettingsManager settings) {
+        try {
+            NetworkProxyOptions.load(settings).ifPresent(proxy ->
+                    logger.info("[Config] Outbound %s proxy enabled: %s%s".formatted(
+                            proxy.type(),
+                            proxy.displayAddress(),
+                            proxy.hasCredentials() ? " (authentication configured)" : ""
+                    )));
+        } catch (IllegalArgumentException e) {
+            logger.severe(("[Config] Invalid outbound proxy configuration: %s. "
+                    + "Network requests will fail until this is fixed.").formatted(e.getMessage()));
+        }
     }
 
     private void revertSettings(SettingsManager settings) {
@@ -338,9 +355,7 @@ public class SRPlugin {
         // Load config (Also configures logger)
         loadConfig();
 
-        if (!unitTest) {
-            registerMetrics(adapter.createMetricsInstance());
-        }
+        // bStats is intentionally disabled: it uses its own HttpsURLConnection and cannot follow network.proxy.
 
         injector.getSingleton(EventBusImpl.class);
 

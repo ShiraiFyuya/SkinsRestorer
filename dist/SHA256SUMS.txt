@@ -1,0 +1,2 @@
+532940085d4068e20bd465d46797d8463ec5d143c7a35aca31c611ea5c48955d  SkinsRestorer-Paper-15.12.8-proxy.1.jar
+a9c2ff461a67cd9d4a12c899bd7cfe5106f464b215589267177d38ae9f68b00a  SkinsRestorer-Universal-15.12.8-proxy.1.jar

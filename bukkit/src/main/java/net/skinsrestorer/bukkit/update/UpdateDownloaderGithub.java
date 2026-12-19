@@ -19,6 +19,7 @@ package net.skinsrestorer.bukkit.update;
 
 import lombok.RequiredArgsConstructor;
 import net.skinsrestorer.bukkit.utils.PluginJarProvider;
+import net.skinsrestorer.shared.connections.http.HttpClient;
 import net.skinsrestorer.shared.exception.UpdateException;
 import net.skinsrestorer.shared.log.SRLogger;
 import net.skinsrestorer.shared.plugin.SRPlugin;
@@ -29,9 +30,7 @@ import org.bukkit.Server;
 import org.jetbrains.annotations.Nullable;
 
 import javax.inject.Inject;
-import javax.net.ssl.HttpsURLConnection;
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,30 +44,23 @@ public class UpdateDownloaderGithub implements UpdateDownloader {
     private final SRLogger logger;
     private final Server server;
     private final PluginJarProvider jarProvider;
+    private final HttpClient httpClient;
 
     private void download(String downloadUrl, Path targetFile, @Nullable String sha256Hash) throws UpdateException {
         try {
-            // We don't use HttpClient because this writes to a file directly
-            HttpsURLConnection connection = (HttpsURLConnection) URI.create(downloadUrl).toURL().openConnection();
-            connection.setRequestProperty("User-Agent", plugin.getUserAgent());
-            if (connection.getResponseCode() != 200) {
-                throw new UpdateException("Download returned status code %d".formatted(connection.getResponseCode()));
+            HttpClient.BinaryResponse response = httpClient.download(
+                    URI.create(downloadUrl), plugin.getUserAgent(), 90_000);
+            if (response.statusCode() != 200) {
+                throw new UpdateException("Download returned status code %d".formatted(response.statusCode()));
             }
 
-            byte[] fileData;
-            try (InputStream is = connection.getInputStream()) {
-                if (is == null) {
-                    throw new IOException("Failed to open input stream");
-                }
-
-                fileData = is.readAllBytes();
-                if (sha256Hash != null && !sha256Hash.equals(SRHelpers.hashSha256ToHex(fileData))) {
-                    throw new UpdateException("Downloaded file is corrupted. SHA256 hash does not match.");
-                } else if (sha256Hash == null) {
-                    logger.warning("[GitHubUpdate] SHA256 hash not found, cannot verify integrity");
-                } else {
-                    logger.debug("[GitHubUpdate] SHA256 hash successfully verified");
-                }
+            byte[] fileData = response.body();
+            if (sha256Hash != null && !sha256Hash.equals(SRHelpers.hashSha256ToHex(fileData))) {
+                throw new UpdateException("Downloaded file is corrupted. SHA256 hash does not match.");
+            } else if (sha256Hash == null) {
+                logger.warning("[GitHubUpdate] SHA256 hash not found, cannot verify integrity");
+            } else {
+                logger.debug("[GitHubUpdate] SHA256 hash successfully verified");
             }
 
             Files.write(targetFile, fileData);

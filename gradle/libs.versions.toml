@@ -45,6 +45,7 @@ miniplaceholders = "3.2.0"
 paper-api = "26.3.build.273-stable"
 craftbukkit = "1.7.10-R0.1-SNAPSHOT"
 reflect = "1.6.4"
+httpclient5 = "5.6.5"
 
 [libraries]
 
@@ -98,6 +99,7 @@ miniplaceholders-api = { module = "io.github.miniplaceholders:miniplaceholders-a
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
 craftbukkit = { module = "org.bukkit:craftbukkit", version.ref = "craftbukkit" }
 reflect = { module = "net.lenni0451:Reflect", version.ref = "reflect" }
+httpclient5 = { module = "org.apache.httpcomponents.client5:httpclient5", version.ref = "httpclient5" }
 
 [plugins]
 

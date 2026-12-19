@@ -16,6 +16,7 @@ dependencies {
     }
     implementation(libs.postgresql)
     implementation(libs.hikari.cp)
+    implementation(libs.httpclient5)
 
     api(libs.configme)
     api(libs.injector) {

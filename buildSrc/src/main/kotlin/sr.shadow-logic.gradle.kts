@@ -56,4 +56,7 @@ fun ShadowJar.configureRelocations() {
     relocate("io.leangen.geantyref", "net.skinsrestorer.shadow.geantyref")
 
     relocate("net.lenni0451.reflect", "net.skinsrestorer.shadow.reflect")
+
+    relocate("org.apache.hc.client5", "net.skinsrestorer.shadow.httpclient5")
+    relocate("org.apache.hc.core5", "net.skinsrestorer.shadow.httpcore5")
 }

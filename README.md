@@ -8,6 +8,10 @@
 
 **🎨 The most popular skin plugin for Minecraft**
 
+> **Outbound proxy build (Paper):** This fork adds configurable HTTP/SOCKS5 outbound proxy
+> support under `network.proxy`. See the [中文代理配置说明](PROXY_CN.md) for configuration,
+> verified Paper builds and the full outbound endpoint list.
+
 ## 📥 How to install? / Installation / Setup
 
 You can [read on our website](https://skinsrestorer.net/docs/installation) how to

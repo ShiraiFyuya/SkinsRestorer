@@ -29,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 import net.skinsrestorer.api.exception.DataRequestException;
 import net.skinsrestorer.shared.config.APIConfig;
 import net.skinsrestorer.shared.config.DatabaseConfig;
+import net.skinsrestorer.shared.config.NetworkConfig;
 import net.skinsrestorer.shared.connections.http.HttpClient;
 import net.skinsrestorer.shared.connections.http.HttpResponse;
 import net.skinsrestorer.shared.connections.requests.DumpInfo;
@@ -95,7 +96,9 @@ public class DumpService {
         for (Property<?> key : configurationData.getProperties()) {
             // Exclude sensitive data
             if (key.getPath().startsWith("database.")
-                    || key.getPath().equals(APIConfig.MINESKIN_API_KEY.getPath())) {
+                    || key.getPath().equals(APIConfig.MINESKIN_API_KEY.getPath())
+                    || key.getPath().equals(NetworkConfig.PROXY_USERNAME.getPath())
+                    || key.getPath().equals(NetworkConfig.PROXY_PASSWORD.getPath())) {
                 continue;
             }
 
