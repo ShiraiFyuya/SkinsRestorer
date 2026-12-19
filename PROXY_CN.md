@@ -35,7 +35,7 @@ network:
   （常见 `7890`）、v2rayN 的 HTTP 端口（常见 `10809`）等。
 - `type: SOCKS`：使用 SOCKS5，支持由代理解析目标域名；常见端口为 `1080`、`10808`。
 - `host` 只填主机名或 IP，不要带 `http://`，也不要把端口写进 `host`。IPv6 可写
-  `::1` 或 `[::1]`。
+  `::1` 或 `[::1]`；HTTP 和 SOCKS5 代理均已用 IPv6 回环地址实测（含用户名/密码认证）。
 - 代理不需要认证时，`username` 和 `password` 留空。需要认证时填写对应账号密码。
 - 修改后执行 `/sr reload` 或重启服务器。成功时控制台会输出类似：
 
@@ -105,11 +105,13 @@ network:
 
 ## 验证记录
 
-- 新增 17 个代理相关单元测试：配置校验、密码脱敏、HTTP CONNECT、HTTP Basic 认证、
-  SOCKS5 无认证、SOCKS5 认证与远端 DNS、代理不可达时不回退直连等。
+- 新增 19 个代理相关单元测试：配置校验、密码脱敏、HTTP CONNECT、HTTP Basic 认证、
+  SOCKS5 无认证、SOCKS5 认证与远端 DNS、IPv6 HTTP/SOCKS5 代理、代理不可达时不回退直连等。
 - 在 `Paper 26.4.1-74`（Java 25）实机加载并运行 `/sr status`：
   HTTP 代理（带用户名/密码）和 SOCKS5 代理（带用户名/密码）均返回
   `Available UUID APIs: 2/2`、`Available profile APIs: 2/2`、`All required services are available.`。
+- `::1` / `[::1]` 形式的 IPv6 代理地址分别通过 HTTP CONNECT（Basic 认证）和 SOCKS5
+  （用户名/密码认证、远端 DNS）测试。
 - 实机测试中，代理访问日志只出现 Mojang、Eclipse、推荐皮肤等预期域名，未出现
   `api.github.com`、`bstats.org` 或 `bytebin.lucko.me`。
 - 关闭代理后的直连模式同样在 Paper 26.4.1 通过 `/sr status`。

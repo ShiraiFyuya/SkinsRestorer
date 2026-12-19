@@ -58,6 +58,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -141,6 +142,36 @@ class HttpClientProxyTest {
     }
 
     @Test
+    void httpProxySupportsRawIpv6LiteralHost() throws Exception {
+        assumeTrue(supportsIpv6Loopback());
+        try (TestHttpProxy proxy = new TestHttpProxy(InetAddress.getByName("::1"), "proxy-user", "proxy-pass")) {
+            configureProxy(NetworkConfig.ProxyType.HTTP, "::1", proxy.port(), "proxy-user", "proxy-pass");
+
+            assertThrows(IOException.class, () -> executeGet(TARGET_URI, 3000));
+
+            assertTrue(proxy.connectRequests().stream().anyMatch(request ->
+                    ("Basic " + Base64.getEncoder().encodeToString("proxy-user:proxy-pass".getBytes(StandardCharsets.UTF_8)))
+                            .equals(request.header("proxy-authorization"))));
+        }
+    }
+
+    @Test
+    void socksProxySupportsBracketedIpv6LiteralHost() throws Exception {
+        assumeTrue(supportsIpv6Loopback());
+        try (TestSocks5Proxy proxy = new TestSocks5Proxy(InetAddress.getByName("::1"), "socks-user", "socks-pass")) {
+            configureProxy(NetworkConfig.ProxyType.SOCKS, "[::1]", proxy.port(), "socks-user", "socks-pass");
+
+            assertThrows(IOException.class, () -> executeGet(TARGET_URI, 3000));
+
+            SocksHandshake handshake = proxy.singleHandshake();
+            assertEquals(2, handshake.selectedMethod());
+            assertEquals("socks-user", handshake.username());
+            assertEquals(TARGET_HOST, handshake.targetHost());
+            assertEquals(443, handshake.targetPort());
+        }
+    }
+
+    @Test
     void unreachableProxyDoesNotFallBackToDirectConnection() throws Exception {
         int closedProxyPort;
         try (ServerSocket serverSocket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
@@ -185,6 +216,14 @@ class HttpClientProxyTest {
         when(settings.getProperty(NetworkConfig.PROXY_PASSWORD)).thenReturn(password);
     }
 
+    private static boolean supportsIpv6Loopback() {
+        try (ServerSocket ignored = new ServerSocket(0, 1, InetAddress.getByName("::1"))) {
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     private record RequestRecord(String requestLine, Map<String, String> headers) {
         @Nullable
         String header(String name) {
@@ -203,7 +242,11 @@ class HttpClientProxyTest {
         private final List<RequestRecord> requests = new CopyOnWriteArrayList<>();
 
         TestHttpProxy(@Nullable String username, @Nullable String password) throws IOException {
-            serverSocket = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+            this(InetAddress.getLoopbackAddress(), username, password);
+        }
+
+        TestHttpProxy(InetAddress bindAddress, @Nullable String username, @Nullable String password) throws IOException {
+            serverSocket = new ServerSocket(0, 50, bindAddress);
             serverSocket.setSoTimeout(500);
             expectedAuthorization = username == null ? null
                     : "Basic " + Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
@@ -304,9 +347,13 @@ class HttpClientProxyTest {
         private final List<SocksHandshake> handshakes = new CopyOnWriteArrayList<>();
 
         TestSocks5Proxy(@Nullable String username, @Nullable String password) throws IOException {
+            this(InetAddress.getLoopbackAddress(), username, password);
+        }
+
+        TestSocks5Proxy(InetAddress bindAddress, @Nullable String username, @Nullable String password) throws IOException {
             expectedUsername = username;
             expectedPassword = password;
-            serverSocket = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+            serverSocket = new ServerSocket(0, 50, bindAddress);
             serverSocket.setSoTimeout(500);
             thread = new Thread(this::run, "test-socks5-proxy");
             thread.setDaemon(true);
